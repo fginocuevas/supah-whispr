@@ -66,7 +66,7 @@ Output: findings in `docs/spikes/spike-1-text-insertion.md` with sources and con
 
 ### M2: spike 2, streaming vs on-release
 
-Prototype incremental transcription (chunks transcribed while recording) against transcribe-on-release on the skeleton. Measure real and perceived latency for short (5 s), medium (20 s), and long (60 s) dictations.
+Prototype incremental transcription (chunks transcribed while recording) against transcribe-on-release on the skeleton. Measure both variants on short (5 s), medium (20 s), and long (60 s) dictations using two numbers: time from hotkey release to first text visible, and time to complete text visible.
 
 Output: findings in `docs/spikes/spike-2-streaming-stt.md` and a decision. Working hypothesis: on-release is sufficient for hold mode if it fits the budget; chunked transcription matters for long toggle-mode dictations.
 
@@ -138,7 +138,7 @@ Latency instrumentation timestamps every stage boundary and logs a per-dictation
 
 - Unit tests: formatter, state machine, config validation, event bus, and each component against its interface using fakes (fake capture yields fixture frames, fake STT returns canned text, fake inserter records calls).
 - Integration tests: the real pipeline runs headless with recorded WAV fixtures replacing the mic; assertions target the text handed to a fake inserter. Cases include VAD trimming and toggle-mode segmentation.
-- Latency benchmark: a repeatable script pushes N fixture dictations through the real STT on CUDA and on forced CPU and reports per-stage and end-to-end percentiles against the budgets.
+- Latency benchmark: a repeatable script pushes at least 20 fixture dictations through the real STT on CUDA and on forced CPU and reports per-stage and end-to-end percentiles against the budgets.
 - Insertion matrix: spike 1's six-app checklist becomes a documented manual checklist, rerun at M6. It requires real foreground applications, so it stays manual in Phase 1.
 
 ## Acceptance criteria
