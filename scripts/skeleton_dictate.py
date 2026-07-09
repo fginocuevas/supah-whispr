@@ -9,7 +9,12 @@ import keyboard
 import numpy as np
 import pyperclip
 import sounddevice as sd
-from faster_whisper import WhisperModel
+
+from whispr.cuda import ensure_cuda_dll_path
+
+ensure_cuda_dll_path()  # must run before faster-whisper imports ctranslate2
+
+from faster_whisper import WhisperModel  # noqa: E402
 
 KEYEVENTF_UNICODE = 0x0004
 KEYEVENTF_KEYUP = 0x0002

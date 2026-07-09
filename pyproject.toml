@@ -16,6 +16,16 @@ dependencies = [
     "pyyaml>=6.0",
 ]
 
+[project.optional-dependencies]
+# CUDA 12 runtime libraries for GPU inference. ctranslate2 (inside
+# faster-whisper) loads cublas64_12.dll and its cudart64_12.dll dependency at
+# inference time and bundles only cuDNN. Install with `uv sync --extra cuda` on
+# machines with an NVIDIA GPU; CPU-only installs omit these and run on CPU.
+cuda = [
+    "nvidia-cublas-cu12>=12.9",
+    "nvidia-cuda-runtime-cu12>=12.9",
+]
+
 [dependency-groups]
 dev = ["pytest>=8.0"]
 
