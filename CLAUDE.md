@@ -23,6 +23,8 @@ Read the Phase 1 spec before implementing anything; it records decisions already
 
 Python 3.12+ managed with `uv`. faster-whisper (STT), Silero VAD, sounddevice (capture), pystray (tray), pydantic + YAML (config). Ollama arrives in Phase 2, not before.
 
+GPU inference needs CUDA 12 cuBLAS + cudart, which ctranslate2 does not bundle. They live in the `cuda` optional extra: `uv sync --extra cuda` on NVIDIA machines (no system CUDA toolkit required), plain `uv sync` for CPU-only. `whispr.cuda.ensure_cuda_dll_path()` registers the DLL dirs and must run before any `faster_whisper` import; it no-ops when the extra is absent.
+
 ## Conventions
 
 - Type hints everywhere; engines (capture, VAD, STT, inserter) sit behind small interfaces and are swappable/fake-able in tests.

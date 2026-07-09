@@ -20,6 +20,7 @@
 - Package layout simplifies the seed's `whispr/app/` nesting to a flat `whispr/` package. Phase 2 directories are created when Phase 2 needs them.
 - Commit after every task (and at marked steps inside tasks). Commit messages use `feat:`/`test:`/`docs:`/`chore:` prefixes.
 - This machine is the only test hardware: CUDA runs use the RTX 3070; CPU-floor runs force `device="cpu"`.
+- GPU inference needs the CUDA 12 runtime DLLs (cuBLAS + cudart) that ctranslate2 does not bundle. They install via the `cuda` optional extra (`uv sync --extra cuda`) and are made loadable by `whispr.cuda.ensure_cuda_dll_path()`, which MUST run before `faster_whisper` is imported. This module already exists (committed 0d7063f); do not recreate it. CPU-only installs skip the extra and the helper no-ops.
 
 ## Decision checkpoint
 
@@ -1417,10 +1418,14 @@ import logging
 from time import perf_counter
 
 import numpy as np
-from faster_whisper import WhisperModel
 
 from whispr.config.schema import SttConfig
+from whispr.cuda import ensure_cuda_dll_path
 from whispr.transcription.base import TranscriptionResult
+
+ensure_cuda_dll_path()  # register CUDA DLL dirs before faster-whisper loads ctranslate2
+
+from faster_whisper import WhisperModel  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -2891,9 +2896,11 @@ git commit -m "feat: latency benchmark script with budget gate and first results
 1. **Python 3.12+ via uv.** Install uv from https://docs.astral.sh/uv/ then:
    `uv python install 3.12`
 2. **NVIDIA GPU path (optional but recommended).** ctranslate2 (inside
-   faster-whisper) needs: a current NVIDIA driver, CUDA 12.x runtime, and
-   cuDNN 9 for CUDA 12. Install cuDNN via NVIDIA's installer or place its
-   DLLs on PATH. Without these, Whispr logs a warning and runs on CPU.
+   faster-whisper) bundles cuDNN 9 but needs the CUDA 12 cuBLAS and CUDA
+   runtime DLLs at inference time. These install via the `cuda` optional
+   extra (see below): `uv sync --extra cuda`. You need a current NVIDIA
+   driver, but no system-wide CUDA toolkit install. Without the extra,
+   Whispr runs on CPU.
 3. **Visual C++ Runtime.** Usually present; if imports fail with DLL errors,
    install the latest VC++ Redistributable (x64) from Microsoft.
 4. **Microphone permission.** Settings > Privacy & security > Microphone:
@@ -2903,7 +2910,7 @@ git commit -m "feat: latency benchmark script with budget gate and first results
 
     git clone https://github.com/fginocuevas/supah-whispr.git
     cd supah-whispr
-    uv sync
+    uv sync --extra cuda   # GPU machines; use plain `uv sync` for CPU-only
     uv run python main.py
 
 First run downloads the STT model (one-time network use). After that,
@@ -2919,7 +2926,8 @@ insertion strategy order, sounds, log level). Run with a different file via
 
 | Symptom | Fix |
 |---|---|
-| Log says "cuda unavailable ... falling back to cpu" | Check driver, CUDA 12 runtime, cuDNN 9 DLLs on PATH. CPU mode still works. |
+| Log says "cuda unavailable ... falling back to cpu" | Install the GPU libs: `uv sync --extra cuda`, and check your NVIDIA driver. CPU mode still works without them. |
+| `cublas64_12.dll is not found or cannot be loaded` at first transcription | The `cuda` extra is not installed (`uv sync --extra cuda`) or `whispr.cuda.ensure_cuda_dll_path()` did not run before faster-whisper imported. |
 | No text appears but the beeps play | Target app may reject synthetic input (elevated windows need Whispr elevated too). Your text is in the clipboard: paste manually. See docs/spikes/spike-1-text-insertion.md. |
 | "unknown hotkey" error at startup | Fix the `hotkey` value in the config; names follow the `keyboard` package (e.g. `f8`, `ctrl+alt+d`). |
 | No audio captured / DeviceLost errors | Check the mic in Windows sound settings; set `audio.device` in config to a device index from `uv run python -c "import sounddevice; print(sounddevice.query_devices())"`. |
