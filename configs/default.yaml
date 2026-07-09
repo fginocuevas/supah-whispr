@@ -1,0 +1,15 @@
+hotkey: f8
+mode: hold  # hold | toggle
+audio:
+  device: null  # null = system default microphone
+  sample_rate: 16000
+stt:
+  model: distil-large-v3
+  cpu_model: small.en
+  device: auto  # auto | cuda | cpu
+insertion:
+  strategy_order: [clipboard, sendinput]
+  paste_settle_s: 0.3
+sounds:
+  enabled: true
+log_level: INFO
