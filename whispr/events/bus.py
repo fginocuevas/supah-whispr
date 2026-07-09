@@ -20,13 +20,18 @@ class EventBus:
 
     def __init__(self) -> None:
         self._handlers: dict[type, list[Callable[[Event], None]]] = defaultdict(list)
-        self._queue: queue.Queue = queue.Queue()
+        self._handlers_lock = threading.Lock()
+        self._queue: queue.Queue[Event | object] = queue.Queue()
         self._thread: threading.Thread | None = None
 
     def subscribe(self, event_type: type, handler: Callable[[Event], None]) -> None:
-        self._handlers[event_type].append(handler)
+        with self._handlers_lock:
+            self._handlers[event_type].append(handler)
 
     def publish(self, event: Event) -> None:
+        if self._thread is None:
+            logger.warning("publish() called while bus is not running; dropping %r", event)
+            return
         self._queue.put(event)
 
     def start(self) -> None:
@@ -41,6 +46,8 @@ class EventBus:
         self._thread = None
 
     def wait_idle(self) -> None:
+        if self._thread is None:
+            return
         self._queue.join()
 
     def _dispatch_loop(self) -> None:
@@ -49,7 +56,9 @@ class EventBus:
             try:
                 if item is _STOP:
                     return
-                for handler in self._handlers[type(item)]:
+                with self._handlers_lock:
+                    handlers = list(self._handlers[type(item)])
+                for handler in handlers:
                     try:
                         handler(item)
                     except Exception:  # noqa: BLE001 - one bad handler must not kill the bus
