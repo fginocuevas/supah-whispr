@@ -13,3 +13,20 @@ class FakeCapture:
     def stop(self) -> np.ndarray:
         self.stopped += 1
         return self.audio
+
+
+class FakeSounds:
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def start_cue(self) -> None:
+        self.calls.append("start")
+
+    def stop_cue(self) -> None:
+        self.calls.append("stop")
+
+    def empty_cue(self) -> None:
+        self.calls.append("empty")
+
+    def error_cue(self) -> None:
+        self.calls.append("error")
